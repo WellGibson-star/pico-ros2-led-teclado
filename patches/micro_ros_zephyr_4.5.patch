@@ -1,0 +1,134 @@
+diff --git a/modules/libmicroros/microros_transports/serial-usb/microros_transports.c b/modules/libmicroros/microros_transports/serial-usb/microros_transports.c
+index 289e382..76c2e0d 100644
+--- a/modules/libmicroros/microros_transports/serial-usb/microros_transports.c
++++ b/modules/libmicroros/microros_transports/serial-usb/microros_transports.c
+@@ -1,6 +1,6 @@
+ #include <uxr/client/transport.h>
+ 
+-#include <version.h>
++#include <zephyr/version.h>
+ #if ZEPHYR_VERSION_CODE >= ZEPHYR_VERSION(3,1,0)
+ #include <zephyr/kernel.h>
+ #include <zephyr/device.h>
+@@ -8,7 +8,7 @@
+ #include <zephyr/drivers/uart.h>
+ #include <zephyr/sys/ring_buffer.h>
+ #include <zephyr/usb/usb_device.h>
+-#include <zephyr/posix/unistd.h>
++#include <unistd.h>
+ #else 
+ #include <zephyr.h>
+ #include <device.h>
+@@ -34,7 +34,7 @@ char uart_out_buffer[RING_BUF_SIZE];
+ struct ring_buf out_ringbuf, in_ringbuf;
+ 
+ static void uart_fifo_callback(const struct device *dev, void * user_data){
+-    while (uart_irq_update(dev) && uart_irq_is_pending(dev)) {
++    for (uart_irq_update(dev); uart_irq_is_pending(dev); uart_irq_update(dev)) {
+         if (uart_irq_rx_ready(dev)) {
+             int recv_len;
+             char buffer[64];
+@@ -70,14 +70,14 @@ bool zephyr_transport_open(struct uxrCustomTransport * transport){
+     uint32_t baudrate, dtr = 0U;
+ 
+ 
+-    params->uart_dev = device_get_binding("CDC_ACM_0");
++    params->uart_dev = DEVICE_DT_GET_ONE(zephyr_cdc_acm_uart);
+     if (!params->uart_dev) {
+         printk("CDC ACM device not found\n");
+         return false;
+     }
+ 
+     ret = usb_enable(NULL);
+-    if (ret != 0) {
++    if (ret != 0 && ret != -EALREADY) {
+         printk("Failed to enable USB\n");
+         return false;
+     }
+diff --git a/modules/libmicroros/microros_transports/serial-usb/microros_transports.h b/modules/libmicroros/microros_transports/serial-usb/microros_transports.h
+index ff76070..fd33bae 100644
+--- a/modules/libmicroros/microros_transports/serial-usb/microros_transports.h
++++ b/modules/libmicroros/microros_transports/serial-usb/microros_transports.h
+@@ -16,7 +16,7 @@
+ #define _MICROROS_CLIENT_ZEPHYR_TRANSPORT_H_
+ 
+ #include <unistd.h>
+-#include <version.h>
++#include <zephyr/version.h>
+ 
+ #if ZEPHYR_VERSION_CODE >= ZEPHYR_VERSION(3,1,0)
+ #include <zephyr/device.h>
+diff --git a/modules/libmicroros/microros_transports/serial/microros_transports.c b/modules/libmicroros/microros_transports/serial/microros_transports.c
+index e2eea50..d836200 100644
+--- a/modules/libmicroros/microros_transports/serial/microros_transports.c
++++ b/modules/libmicroros/microros_transports/serial/microros_transports.c
+@@ -1,7 +1,7 @@
+ #include <uxr/client/transport.h>
+ 
+ #include <microros_transports.h>
+-#include <version.h>
++#include <zephyr/version.h>
+ 
+ #if ZEPHYR_VERSION_CODE >= ZEPHYR_VERSION(3,1,0)
+ #include <zephyr/kernel.h>
+@@ -9,7 +9,7 @@
+ #include <zephyr/sys/printk.h>
+ #include <zephyr/drivers/uart.h>
+ #include <zephyr/sys/ring_buffer.h>
+-#include <zephyr/posix/unistd.h>
++#include <unistd.h>
+ #else
+ #include <zephyr.h>
+ #include <device.h>
+diff --git a/modules/libmicroros/microros_transports/serial/microros_transports.h b/modules/libmicroros/microros_transports/serial/microros_transports.h
+index 8889d47..da144cf 100644
+--- a/modules/libmicroros/microros_transports/serial/microros_transports.h
++++ b/modules/libmicroros/microros_transports/serial/microros_transports.h
+@@ -16,7 +16,7 @@
+ #define _MICROROS_CLIENT_ZEPHYR_TRANSPORT_H_
+ 
+ #include <unistd.h>
+-#include <version.h>
++#include <zephyr/version.h>
+ 
+ #if ZEPHYR_VERSION_CODE >= ZEPHYR_VERSION(3,1,0)
+ #include <zephyr/device.h>
+diff --git a/modules/libmicroros/microros_transports/udp/microros_transports.c b/modules/libmicroros/microros_transports/udp/microros_transports.c
+index 925a51e..0aa9e27 100644
+--- a/modules/libmicroros/microros_transports/udp/microros_transports.c
++++ b/modules/libmicroros/microros_transports/udp/microros_transports.c
+@@ -1,12 +1,12 @@
+ #include <uxr/client/transport.h>
+ 
+-#include <version.h>
++#include <zephyr/version.h>
+ 
+ #if ZEPHYR_VERSION_CODE >= ZEPHYR_VERSION(3,1,0)
+ #include <zephyr/kernel.h>
+-#include <zephyr/posix/unistd.h>
+-#include <zephyr/posix/arpa/inet.h>
+-#include <zephyr/posix/netdb.h>
++#include <unistd.h>
++#include <arpa/inet.h>
++#include <netdb.h>
+ #else
+ #include <zephyr.h>
+ #include <unistd.h>
+diff --git a/src/main.c b/src/main.c
+index 6efe05c..b9fdd66 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -1,11 +1,11 @@
+-#include <version.h>
++#include <zephyr/version.h>
+ 
+ #if ZEPHYR_VERSION_CODE >= ZEPHYR_VERSION(3,1,0)
+ #include <zephyr/kernel.h>
+ #include <zephyr/device.h>
+ #include <zephyr/devicetree.h>
+ #include <zephyr/drivers/gpio.h>
+-#include <zephyr/posix/time.h>
++#include <time.h>
+ #else
+ #include <zephyr.h>
+ #include <device.h>

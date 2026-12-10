@@ -1,0 +1,5 @@
+build/
+*.bak
+*.uf2
+__pycache__/
+*.pyc
